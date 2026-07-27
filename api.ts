@@ -5,1079 +5,3663 @@
  * Game Charging Platform API
  * OpenAPI spec version: 0.1.0
  */
-import * as zod from 'zod';
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
+import type {
+  MutationFunction,
+  QueryFunction,
+  QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
+} from '@tanstack/react-query';
+
+import type {
+  AdminSettingsMap,
+  AdminStats,
+  AdminUserUpdate,
+  AuthResponse,
+  BalanceAdjustInput,
+  Deposit,
+  DepositInput,
+  ErrorResponse,
+  Game,
+  GameInput,
+  GameUpdate,
+  GameWithPackages,
+  GetAdminOrdersParams,
+  GetAdminProductsParams,
+  GetProductsParams,
+  HealthStatus,
+  LoginInput,
+  MessageResponse,
+  Notification,
+  Order,
+  OrderInput,
+  OrderStatusUpdate,
+  Package,
+  PackageInput,
+  PackageUpdate,
+  PaymentMethod,
+  PaymentMethodInput,
+  PaymentMethodUpdate,
+  PlatformSettings,
+  Product,
+  ProductInput,
+  ProductUpdate,
+  RegisterInput,
+  RejectDepositInput,
+  SettingInput,
+  SettingKV,
+  Transaction,
+  User,
+  UserWithWallet,
+  Wallet
+} from './api.schemas';
+
+import { customFetch } from '../custom-fetch';
+import type { ErrorType , BodyType } from '../custom-fetch';
+
+type AwaitedInput<T> = PromiseLike<T> | T;
+
+      type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
+
+
+type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
+
+export const getHealthCheckUrl = () => {
+
+
+
+
+  return `/api/healthz`
+}
+
+/**
+ * @summary Health check
+ */
+export const healthCheck = async ( options?: RequestInit): Promise<HealthStatus> => {
+
+  return customFetch<HealthStatus>(getHealthCheckUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getHealthCheckQueryKey = () => {
+    return [
+    `/api/healthz`
+    ] as const;
+    }
+
+
+export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getHealthCheckQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof healthCheck>>> = ({ signal }) => healthCheck({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>
+export type HealthCheckQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Health check
  */
-export const HealthCheckResponse = zod.object({
-  "status": zod.string()
-})
 
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getHealthCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRegisterUrl = () => {
+
+
+
+
+  return `/api/auth/register`
+}
 
 /**
  * @summary Register new user
  */
-export const registerBodyUsernameMin = 3;
+export const register = async (registerInput: RegisterInput, options?: RequestInit): Promise<AuthResponse> => {
 
-export const registerBodyPasswordMin = 6;
+  return customFetch<AuthResponse>(getRegisterUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(registerInput)
+  }
+);}
 
 
 
-export const RegisterBody = zod.object({
-  "username": zod.string().min(registerBodyUsernameMin),
-  "email": zod.string(),
-  "password": zod.string().min(registerBodyPasswordMin),
-  "fullName": zod.string().optional()
-})
 
-export const RegisterResponse = zod.object({
-  "user": zod.object({
-  "id": zod.number(),
-  "username": zod.string(),
-  "email": zod.string(),
-  "fullName": zod.string().nullish(),
-  "role": zod.enum(['user', 'admin']),
-  "isActive": zod.boolean().optional(),
-  "createdAt": zod.string()
-})
-})
 
+export const getRegisterMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: BodyType<RegisterInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: BodyType<RegisterInput>}, TContext> => {
+
+const mutationKey = ['register'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof register>>, {data: BodyType<RegisterInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  register(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMutationResult = NonNullable<Awaited<ReturnType<typeof register>>>
+    export type RegisterMutationBody = BodyType<RegisterInput>
+    export type RegisterMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Register new user
+ */
+export const useRegister = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,{data: BodyType<RegisterInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof register>>,
+        TError,
+        {data: BodyType<RegisterInput>},
+        TContext
+      > => {
+      return useMutation(getRegisterMutationOptions(options));
+    }
+
+export const getLoginUrl = () => {
+
+
+
+
+  return `/api/auth/login`
+}
 
 /**
  * @summary Login
  */
-export const LoginBody = zod.object({
-  "email": zod.string(),
-  "password": zod.string()
-})
+export const login = async (loginInput: LoginInput, options?: RequestInit): Promise<AuthResponse> => {
 
-export const LoginResponse = zod.object({
-  "user": zod.object({
-  "id": zod.number(),
-  "username": zod.string(),
-  "email": zod.string(),
-  "fullName": zod.string().nullish(),
-  "role": zod.enum(['user', 'admin']),
-  "isActive": zod.boolean().optional(),
-  "createdAt": zod.string()
-})
-})
+  return customFetch<AuthResponse>(getLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(loginInput)
+  }
+);}
 
+
+
+
+
+export const getLoginMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: BodyType<LoginInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: BodyType<LoginInput>}, TContext> => {
+
+const mutationKey = ['login'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof login>>, {data: BodyType<LoginInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  login(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
+    export type LoginMutationBody = BodyType<LoginInput>
+    export type LoginMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Login
+ */
+export const useLogin = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,{data: BodyType<LoginInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof login>>,
+        TError,
+        {data: BodyType<LoginInput>},
+        TContext
+      > => {
+      return useMutation(getLoginMutationOptions(options));
+    }
+
+export const getLogoutUrl = () => {
+
+
+
+
+  return `/api/auth/logout`
+}
 
 /**
  * @summary Logout
  */
-export const LogoutResponse = zod.object({
-  "message": zod.string()
-})
+export const logout = async ( options?: RequestInit): Promise<MessageResponse> => {
+
+  return customFetch<MessageResponse>(getLogoutUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getLogoutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext> => {
+
+const mutationKey = ['logout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logout>>, void> = () => {
+
+
+          return  logout(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutMutationResult = NonNullable<Awaited<ReturnType<typeof logout>>>
+
+    export type LogoutMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Logout
+ */
+export const useLogout = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof logout>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getLogoutMutationOptions(options));
+    }
+
+export const getGetMeUrl = () => {
+
+
+
+
+  return `/api/auth/me`
+}
+
+/**
+ * @summary Get current user
+ */
+export const getMe = async ( options?: RequestInit): Promise<User> => {
+
+  return customFetch<User>(getGetMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMeQueryKey = () => {
+    return [
+    `/api/auth/me`
+    ] as const;
+    }
+
+
+export const getGetMeQueryOptions = <TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMe>>> = ({ signal }) => getMe({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>
+export type GetMeQueryError = ErrorType<ErrorResponse>
 
 
 /**
  * @summary Get current user
  */
-export const GetMeResponse = zod.object({
-  "id": zod.number(),
-  "username": zod.string(),
-  "email": zod.string(),
-  "fullName": zod.string().nullish(),
-  "role": zod.enum(['user', 'admin']),
-  "isActive": zod.boolean().optional(),
-  "createdAt": zod.string()
-})
+
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetWalletUrl = () => {
+
+
+
+
+  return `/api/wallet`
+}
+
+/**
+ * @summary Get my wallet balance
+ */
+export const getWallet = async ( options?: RequestInit): Promise<Wallet> => {
+
+  return customFetch<Wallet>(getGetWalletUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWalletQueryKey = () => {
+    return [
+    `/api/wallet`
+    ] as const;
+    }
+
+
+export const getGetWalletQueryOptions = <TData = Awaited<ReturnType<typeof getWallet>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWalletQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWallet>>> = ({ signal }) => getWallet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWalletQueryResult = NonNullable<Awaited<ReturnType<typeof getWallet>>>
+export type GetWalletQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get my wallet balance
  */
-export const GetWalletResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "balance": zod.string(),
-  "balanceSyp": zod.string(),
-  "exchangeRate": zod.number()
-})
+
+export function useGetWallet<TData = Awaited<ReturnType<typeof getWallet>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWallet>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWalletQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetTransactionsUrl = () => {
+
+
+
+
+  return `/api/wallet/transactions`
+}
+
+/**
+ * @summary Get my transaction history
+ */
+export const getTransactions = async ( options?: RequestInit): Promise<Transaction[]> => {
+
+  return customFetch<Transaction[]>(getGetTransactionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTransactionsQueryKey = () => {
+    return [
+    `/api/wallet/transactions`
+    ] as const;
+    }
+
+
+export const getGetTransactionsQueryOptions = <TData = Awaited<ReturnType<typeof getTransactions>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTransactions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTransactionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTransactions>>> = ({ signal }) => getTransactions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTransactions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTransactionsQueryResult = NonNullable<Awaited<ReturnType<typeof getTransactions>>>
+export type GetTransactionsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get my transaction history
  */
-export const GetTransactionsResponseItem = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "type": zod.enum(['credit', 'debit']),
-  "amount": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "description": zod.string(),
-  "referenceType": zod.string().nullish(),
-  "referenceId": zod.number().nullish(),
-  "createdAt": zod.string()
-})
-export const GetTransactionsResponse = zod.array(GetTransactionsResponseItem)
+
+export function useGetTransactions<TData = Awaited<ReturnType<typeof getTransactions>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTransactions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTransactionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetGamesUrl = () => {
+
+
+
+
+  return `/api/games`
+}
+
+/**
+ * @summary List all active games
+ */
+export const getGames = async ( options?: RequestInit): Promise<Game[]> => {
+
+  return customFetch<Game[]>(getGetGamesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGamesQueryKey = () => {
+    return [
+    `/api/games`
+    ] as const;
+    }
+
+
+export const getGetGamesQueryOptions = <TData = Awaited<ReturnType<typeof getGames>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGames>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGamesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGames>>> = ({ signal }) => getGames({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGames>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGamesQueryResult = NonNullable<Awaited<ReturnType<typeof getGames>>>
+export type GetGamesQueryError = ErrorType<unknown>
 
 
 /**
  * @summary List all active games
  */
-export const GetGamesResponseItem = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "slug": zod.string(),
-  "description": zod.string().nullish(),
-  "imageUrl": zod.string().nullish(),
-  "playerIdLabel": zod.string().optional(),
-  "serverIdLabel": zod.string().nullish(),
-  "requiresServerId": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string()),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string()
-})
-export const GetGamesResponse = zod.array(GetGamesResponseItem)
 
+export function useGetGames<TData = Awaited<ReturnType<typeof getGames>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGames>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGamesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateGameUrl = () => {
+
+
+
+
+  return `/api/games`
+}
 
 /**
  * @summary Create a game (admin)
  */
-export const CreateGameBody = zod.object({
-  "name": zod.string(),
-  "slug": zod.string(),
-  "description": zod.string().optional(),
-  "imageUrl": zod.string().optional(),
-  "playerIdLabel": zod.string(),
-  "serverIdLabel": zod.string().optional(),
-  "requiresServerId": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string()).optional()
-})
+export const createGame = async (gameInput: GameInput, options?: RequestInit): Promise<Game> => {
 
-export const CreateGameResponse = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "slug": zod.string(),
-  "description": zod.string().nullish(),
-  "imageUrl": zod.string().nullish(),
-  "playerIdLabel": zod.string().optional(),
-  "serverIdLabel": zod.string().nullish(),
-  "requiresServerId": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string()),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string()
-})
+  return customFetch<Game>(getCreateGameUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(gameInput)
+  }
+);}
+
+
+
+
+
+export const getCreateGameMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGame>>, TError,{data: BodyType<GameInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGame>>, TError,{data: BodyType<GameInput>}, TContext> => {
+
+const mutationKey = ['createGame'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGame>>, {data: BodyType<GameInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createGame(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateGameMutationResult = NonNullable<Awaited<ReturnType<typeof createGame>>>
+    export type CreateGameMutationBody = BodyType<GameInput>
+    export type CreateGameMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a game (admin)
+ */
+export const useCreateGame = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGame>>, TError,{data: BodyType<GameInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createGame>>,
+        TError,
+        {data: BodyType<GameInput>},
+        TContext
+      > => {
+      return useMutation(getCreateGameMutationOptions(options));
+    }
+
+export const getGetGameUrl = (gameId: number,) => {
+
+
+
+
+  return `/api/games/${gameId}`
+}
+
+/**
+ * @summary Get game by ID
+ */
+export const getGame = async (gameId: number, options?: RequestInit): Promise<GameWithPackages> => {
+
+  return customFetch<GameWithPackages>(getGetGameUrl(gameId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGameQueryKey = (gameId: number,) => {
+    return [
+    `/api/games/${gameId}`
+    ] as const;
+    }
+
+
+export const getGetGameQueryOptions = <TData = Awaited<ReturnType<typeof getGame>>, TError = ErrorType<ErrorResponse>>(gameId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGame>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGameQueryKey(gameId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGame>>> = ({ signal }) => getGame(gameId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: gameId !== null && gameId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGame>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGameQueryResult = NonNullable<Awaited<ReturnType<typeof getGame>>>
+export type GetGameQueryError = ErrorType<ErrorResponse>
 
 
 /**
  * @summary Get game by ID
  */
-export const GetGameParams = zod.object({
-  "gameId": zod.coerce.number()
-})
 
-export const GetGameResponse = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "slug": zod.string(),
-  "description": zod.string().nullish(),
-  "imageUrl": zod.string().nullish(),
-  "playerIdLabel": zod.string().optional(),
-  "serverIdLabel": zod.string().nullish(),
-  "requiresServerId": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string()),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string(),
-  "packages": zod.array(zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "name": zod.string(),
-  "amount": zod.string(),
-  "price": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "originalPrice": zod.string().nullish(),
-  "description": zod.string().nullish(),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string()
-}))
-})
+export function useGetGame<TData = Awaited<ReturnType<typeof getGame>>, TError = ErrorType<ErrorResponse>>(
+ gameId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGame>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGameQueryOptions(gameId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateGameUrl = (gameId: number,) => {
+
+
+
+
+  return `/api/games/${gameId}`
+}
 
 /**
  * @summary Update a game (admin)
  */
-export const UpdateGameParams = zod.object({
-  "gameId": zod.coerce.number()
-})
+export const updateGame = async (gameId: number,
+    gameUpdate: GameUpdate, options?: RequestInit): Promise<Game> => {
 
-export const UpdateGameBody = zod.object({
-  "name": zod.string().optional(),
-  "description": zod.string().optional(),
-  "imageUrl": zod.string().optional(),
-  "playerIdLabel": zod.string().optional(),
-  "serverIdLabel": zod.string().optional(),
-  "requiresServerId": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string()).optional(),
-  "isActive": zod.boolean().optional()
-})
+  return customFetch<Game>(getUpdateGameUrl(gameId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(gameUpdate)
+  }
+);}
 
-export const UpdateGameResponse = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "slug": zod.string(),
-  "description": zod.string().nullish(),
-  "imageUrl": zod.string().nullish(),
-  "playerIdLabel": zod.string().optional(),
-  "serverIdLabel": zod.string().nullish(),
-  "requiresServerId": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string()),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string()
-})
 
+
+
+
+export const getUpdateGameMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGame>>, TError,{gameId: number;data: BodyType<GameUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateGame>>, TError,{gameId: number;data: BodyType<GameUpdate>}, TContext> => {
+
+const mutationKey = ['updateGame'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateGame>>, {gameId: number;data: BodyType<GameUpdate>}> = (props) => {
+          const {gameId,data} = props ?? {};
+
+          return  updateGame(gameId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateGameMutationResult = NonNullable<Awaited<ReturnType<typeof updateGame>>>
+    export type UpdateGameMutationBody = BodyType<GameUpdate>
+    export type UpdateGameMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update a game (admin)
+ */
+export const useUpdateGame = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGame>>, TError,{gameId: number;data: BodyType<GameUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateGame>>,
+        TError,
+        {gameId: number;data: BodyType<GameUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateGameMutationOptions(options));
+    }
+
+export const getDeleteGameUrl = (gameId: number,) => {
+
+
+
+
+  return `/api/games/${gameId}`
+}
 
 /**
  * @summary Delete a game (admin)
  */
-export const DeleteGameParams = zod.object({
-  "gameId": zod.coerce.number()
-})
+export const deleteGame = async (gameId: number, options?: RequestInit): Promise<MessageResponse> => {
 
-export const DeleteGameResponse = zod.object({
-  "message": zod.string()
-})
+  return customFetch<MessageResponse>(getDeleteGameUrl(gameId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteGameMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteGame>>, TError,{gameId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteGame>>, TError,{gameId: number}, TContext> => {
+
+const mutationKey = ['deleteGame'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteGame>>, {gameId: number}> = (props) => {
+          const {gameId} = props ?? {};
+
+          return  deleteGame(gameId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteGameMutationResult = NonNullable<Awaited<ReturnType<typeof deleteGame>>>
+
+    export type DeleteGameMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a game (admin)
+ */
+export const useDeleteGame = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteGame>>, TError,{gameId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteGame>>,
+        TError,
+        {gameId: number},
+        TContext
+      > => {
+      return useMutation(getDeleteGameMutationOptions(options));
+    }
+
+export const getGetGamePackagesUrl = (gameId: number,) => {
+
+
+
+
+  return `/api/games/${gameId}/packages`
+}
+
+/**
+ * @summary Get packages for a game
+ */
+export const getGamePackages = async (gameId: number, options?: RequestInit): Promise<Package[]> => {
+
+  return customFetch<Package[]>(getGetGamePackagesUrl(gameId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGamePackagesQueryKey = (gameId: number,) => {
+    return [
+    `/api/games/${gameId}/packages`
+    ] as const;
+    }
+
+
+export const getGetGamePackagesQueryOptions = <TData = Awaited<ReturnType<typeof getGamePackages>>, TError = ErrorType<unknown>>(gameId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGamePackages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGamePackagesQueryKey(gameId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGamePackages>>> = ({ signal }) => getGamePackages(gameId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: gameId !== null && gameId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGamePackages>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGamePackagesQueryResult = NonNullable<Awaited<ReturnType<typeof getGamePackages>>>
+export type GetGamePackagesQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get packages for a game
  */
-export const GetGamePackagesParams = zod.object({
-  "gameId": zod.coerce.number()
-})
 
-export const GetGamePackagesResponseItem = zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "name": zod.string(),
-  "amount": zod.string(),
-  "price": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "originalPrice": zod.string().nullish(),
-  "description": zod.string().nullish(),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string()
-})
-export const GetGamePackagesResponse = zod.array(GetGamePackagesResponseItem)
+export function useGetGamePackages<TData = Awaited<ReturnType<typeof getGamePackages>>, TError = ErrorType<unknown>>(
+ gameId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGamePackages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGamePackagesQueryOptions(gameId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePackageUrl = (gameId: number,) => {
+
+
+
+
+  return `/api/games/${gameId}/packages`
+}
 
 /**
  * @summary Create package for a game (admin)
  */
-export const CreatePackageParams = zod.object({
-  "gameId": zod.coerce.number()
-})
+export const createPackage = async (gameId: number,
+    packageInput: PackageInput, options?: RequestInit): Promise<Package> => {
 
-export const CreatePackageBody = zod.object({
-  "name": zod.string(),
-  "amount": zod.string(),
-  "price": zod.number(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "originalPrice": zod.number().optional(),
-  "description": zod.string().optional()
-})
+  return customFetch<Package>(getCreatePackageUrl(gameId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(packageInput)
+  }
+);}
 
-export const CreatePackageResponse = zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "name": zod.string(),
-  "amount": zod.string(),
-  "price": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "originalPrice": zod.string().nullish(),
-  "description": zod.string().nullish(),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string()
-})
 
+
+
+
+export const getCreatePackageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPackage>>, TError,{gameId: number;data: BodyType<PackageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPackage>>, TError,{gameId: number;data: BodyType<PackageInput>}, TContext> => {
+
+const mutationKey = ['createPackage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPackage>>, {gameId: number;data: BodyType<PackageInput>}> = (props) => {
+          const {gameId,data} = props ?? {};
+
+          return  createPackage(gameId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePackageMutationResult = NonNullable<Awaited<ReturnType<typeof createPackage>>>
+    export type CreatePackageMutationBody = BodyType<PackageInput>
+    export type CreatePackageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create package for a game (admin)
+ */
+export const useCreatePackage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPackage>>, TError,{gameId: number;data: BodyType<PackageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPackage>>,
+        TError,
+        {gameId: number;data: BodyType<PackageInput>},
+        TContext
+      > => {
+      return useMutation(getCreatePackageMutationOptions(options));
+    }
+
+export const getUpdatePackageUrl = (packageId: number,) => {
+
+
+
+
+  return `/api/packages/${packageId}`
+}
 
 /**
  * @summary Update a package (admin)
  */
-export const UpdatePackageParams = zod.object({
-  "packageId": zod.coerce.number()
-})
+export const updatePackage = async (packageId: number,
+    packageUpdate: PackageUpdate, options?: RequestInit): Promise<Package> => {
 
-export const UpdatePackageBody = zod.object({
-  "name": zod.string().optional(),
-  "amount": zod.string().optional(),
-  "price": zod.number().optional(),
-  "currency": zod.enum(['USD', 'SYP']).optional(),
-  "originalPrice": zod.number().optional(),
-  "description": zod.string().optional(),
-  "isActive": zod.boolean().optional()
-})
+  return customFetch<Package>(getUpdatePackageUrl(packageId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(packageUpdate)
+  }
+);}
 
-export const UpdatePackageResponse = zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "name": zod.string(),
-  "amount": zod.string(),
-  "price": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "originalPrice": zod.string().nullish(),
-  "description": zod.string().nullish(),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string()
-})
 
+
+
+
+export const getUpdatePackageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePackage>>, TError,{packageId: number;data: BodyType<PackageUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePackage>>, TError,{packageId: number;data: BodyType<PackageUpdate>}, TContext> => {
+
+const mutationKey = ['updatePackage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePackage>>, {packageId: number;data: BodyType<PackageUpdate>}> = (props) => {
+          const {packageId,data} = props ?? {};
+
+          return  updatePackage(packageId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePackageMutationResult = NonNullable<Awaited<ReturnType<typeof updatePackage>>>
+    export type UpdatePackageMutationBody = BodyType<PackageUpdate>
+    export type UpdatePackageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update a package (admin)
+ */
+export const useUpdatePackage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePackage>>, TError,{packageId: number;data: BodyType<PackageUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePackage>>,
+        TError,
+        {packageId: number;data: BodyType<PackageUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdatePackageMutationOptions(options));
+    }
+
+export const getDeletePackageUrl = (packageId: number,) => {
+
+
+
+
+  return `/api/packages/${packageId}`
+}
 
 /**
  * @summary Delete a package (admin)
  */
-export const DeletePackageParams = zod.object({
-  "packageId": zod.coerce.number()
-})
+export const deletePackage = async (packageId: number, options?: RequestInit): Promise<MessageResponse> => {
 
-export const DeletePackageResponse = zod.object({
-  "message": zod.string()
-})
+  return customFetch<MessageResponse>(getDeletePackageUrl(packageId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeletePackageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePackage>>, TError,{packageId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePackage>>, TError,{packageId: number}, TContext> => {
+
+const mutationKey = ['deletePackage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePackage>>, {packageId: number}> = (props) => {
+          const {packageId} = props ?? {};
+
+          return  deletePackage(packageId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePackageMutationResult = NonNullable<Awaited<ReturnType<typeof deletePackage>>>
+
+    export type DeletePackageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a package (admin)
+ */
+export const useDeletePackage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePackage>>, TError,{packageId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deletePackage>>,
+        TError,
+        {packageId: number},
+        TContext
+      > => {
+      return useMutation(getDeletePackageMutationOptions(options));
+    }
+
+export const getGetProductsUrl = (params?: GetProductsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/products?${stringifiedParams}` : `/api/products`
+}
+
+/**
+ * @summary List active products, optionally filtered by game
+ */
+export const getProducts = async (params?: GetProductsParams, options?: RequestInit): Promise<Product[]> => {
+
+  return customFetch<Product[]>(getGetProductsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductsQueryKey = (params?: GetProductsParams,) => {
+    return [
+    `/api/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetProductsQueryOptions = <TData = Awaited<ReturnType<typeof getProducts>>, TError = ErrorType<unknown>>(params?: GetProductsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProducts>>> = ({ signal }) => getProducts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProducts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProductsQueryResult = NonNullable<Awaited<ReturnType<typeof getProducts>>>
+export type GetProductsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary List active products, optionally filtered by game
  */
-export const GetProductsQueryParams = zod.object({
-  "gameId": zod.coerce.number().optional(),
-  "search": zod.coerce.string().optional()
-})
 
-export const GetProductsResponseItem = zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "gameName": zod.string(),
-  "name": zod.string(),
-  "price": zod.number(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "requiredFields": zod.array(zod.string()),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
-export const GetProductsResponse = zod.array(GetProductsResponseItem)
+export function useGetProducts<TData = Awaited<ReturnType<typeof getProducts>>, TError = ErrorType<unknown>>(
+ params?: GetProductsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProductsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetProductUrl = (productId: number,) => {
+
+
+
+
+  return `/api/products/${productId}`
+}
+
+/**
+ * @summary Get product details
+ */
+export const getProduct = async (productId: number, options?: RequestInit): Promise<Product> => {
+
+  return customFetch<Product>(getGetProductUrl(productId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductQueryKey = (productId: number,) => {
+    return [
+    `/api/products/${productId}`
+    ] as const;
+    }
+
+
+export const getGetProductQueryOptions = <TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ErrorResponse>>(productId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductQueryKey(productId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProduct>>> = ({ signal }) => getProduct(productId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: productId !== null && productId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProductQueryResult = NonNullable<Awaited<ReturnType<typeof getProduct>>>
+export type GetProductQueryError = ErrorType<ErrorResponse>
 
 
 /**
  * @summary Get product details
  */
-export const GetProductParams = zod.object({
-  "productId": zod.coerce.number()
-})
 
-export const GetProductResponse = zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "gameName": zod.string(),
-  "name": zod.string(),
-  "price": zod.number(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "requiredFields": zod.array(zod.string()),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ErrorResponse>>(
+ productId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProductQueryOptions(productId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetOrdersUrl = () => {
+
+
+
+
+  return `/api/orders`
+}
+
+/**
+ * @summary Get my orders
+ */
+export const getOrders = async ( options?: RequestInit): Promise<Order[]> => {
+
+  return customFetch<Order[]>(getGetOrdersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrdersQueryKey = () => {
+    return [
+    `/api/orders`
+    ] as const;
+    }
+
+
+export const getGetOrdersQueryOptions = <TData = Awaited<ReturnType<typeof getOrders>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrdersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrders>>> = ({ signal }) => getOrders({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof getOrders>>>
+export type GetOrdersQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get my orders
  */
-export const GetOrdersResponseItem = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "gameId": zod.number(),
-  "packageId": zod.number().nullable(),
-  "productId": zod.number().nullable(),
-  "playerId": zod.string(),
-  "serverId": zod.string().nullish(),
-  "playerName": zod.string().nullish(),
-  "gameName": zod.string().optional(),
-  "packageName": zod.string().optional(),
-  "productName": zod.string().nullish(),
-  "productData": zod.record(zod.string(), zod.string()).nullish(),
-  "amount": zod.string(),
-  "totalPrice": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "status": zod.enum(['pending', 'processing', 'completed', 'rejected', 'failed', 'refunded']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
-export const GetOrdersResponse = zod.array(GetOrdersResponseItem)
 
+export function useGetOrders<TData = Awaited<ReturnType<typeof getOrders>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOrdersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateOrderUrl = () => {
+
+
+
+
+  return `/api/orders`
+}
 
 /**
  * @summary Place a charging order
  */
-export const CreateOrderBody = zod.object({
-  "packageId": zod.number().nullish(),
-  "productId": zod.number().nullish(),
-  "playerId": zod.string(),
-  "serverId": zod.string().optional(),
-  "productData": zod.record(zod.string(), zod.string()).optional()
-})
+export const createOrder = async (orderInput: OrderInput, options?: RequestInit): Promise<Order> => {
 
-export const CreateOrderResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "gameId": zod.number(),
-  "packageId": zod.number().nullable(),
-  "productId": zod.number().nullable(),
-  "playerId": zod.string(),
-  "serverId": zod.string().nullish(),
-  "playerName": zod.string().nullish(),
-  "gameName": zod.string().optional(),
-  "packageName": zod.string().optional(),
-  "productName": zod.string().nullish(),
-  "productData": zod.record(zod.string(), zod.string()).nullish(),
-  "amount": zod.string(),
-  "totalPrice": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "status": zod.enum(['pending', 'processing', 'completed', 'rejected', 'failed', 'refunded']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+  return customFetch<Order>(getCreateOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(orderInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOrderMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrder>>, TError,{data: BodyType<OrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOrder>>, TError,{data: BodyType<OrderInput>}, TContext> => {
+
+const mutationKey = ['createOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOrder>>, {data: BodyType<OrderInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOrderMutationResult = NonNullable<Awaited<ReturnType<typeof createOrder>>>
+    export type CreateOrderMutationBody = BodyType<OrderInput>
+    export type CreateOrderMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Place a charging order
+ */
+export const useCreateOrder = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrder>>, TError,{data: BodyType<OrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createOrder>>,
+        TError,
+        {data: BodyType<OrderInput>},
+        TContext
+      > => {
+      return useMutation(getCreateOrderMutationOptions(options));
+    }
+
+export const getGetOrderUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/orders/${orderId}`
+}
+
+/**
+ * @summary Get order by ID
+ */
+export const getOrder = async (orderId: number, options?: RequestInit): Promise<Order> => {
+
+  return customFetch<Order>(getGetOrderUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrderQueryKey = (orderId: number,) => {
+    return [
+    `/api/orders/${orderId}`
+    ] as const;
+    }
+
+
+export const getGetOrderQueryOptions = <TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<unknown>>(orderId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrder>>> = ({ signal }) => getOrder(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getOrder>>>
+export type GetOrderQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get order by ID
  */
-export const GetOrderParams = zod.object({
-  "orderId": zod.coerce.number()
-})
 
-export const GetOrderResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "gameId": zod.number(),
-  "packageId": zod.number().nullable(),
-  "productId": zod.number().nullable(),
-  "playerId": zod.string(),
-  "serverId": zod.string().nullish(),
-  "playerName": zod.string().nullish(),
-  "gameName": zod.string().optional(),
-  "packageName": zod.string().optional(),
-  "productName": zod.string().nullish(),
-  "productData": zod.record(zod.string(), zod.string()).nullish(),
-  "amount": zod.string(),
-  "totalPrice": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "status": zod.enum(['pending', 'processing', 'completed', 'rejected', 'failed', 'refunded']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOrderQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetDepositsUrl = () => {
+
+
+
+
+  return `/api/deposits`
+}
+
+/**
+ * @summary Get my deposit requests
+ */
+export const getDeposits = async ( options?: RequestInit): Promise<Deposit[]> => {
+
+  return customFetch<Deposit[]>(getGetDepositsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDepositsQueryKey = () => {
+    return [
+    `/api/deposits`
+    ] as const;
+    }
+
+
+export const getGetDepositsQueryOptions = <TData = Awaited<ReturnType<typeof getDeposits>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDepositsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeposits>>> = ({ signal }) => getDeposits({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeposits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDepositsQueryResult = NonNullable<Awaited<ReturnType<typeof getDeposits>>>
+export type GetDepositsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get my deposit requests
  */
-export const GetDepositsResponseItem = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "username": zod.string().optional(),
-  "amount": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "paymentMethod": zod.string(),
-  "paymentMethodId": zod.number().nullish(),
-  "proofImageUrl": zod.string().nullish(),
-  "status": zod.enum(['pending', 'approved', 'rejected']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
-export const GetDepositsResponse = zod.array(GetDepositsResponseItem)
 
+export function useGetDeposits<TData = Awaited<ReturnType<typeof getDeposits>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDepositsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDepositUrl = () => {
+
+
+
+
+  return `/api/deposits`
+}
 
 /**
  * @summary Submit a deposit request
  */
-export const CreateDepositBody = zod.object({
-  "amount": zod.number(),
-  "paymentMethodId": zod.number(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "proofImageUrl": zod.string().optional()
-})
+export const createDeposit = async (depositInput: DepositInput, options?: RequestInit): Promise<Deposit> => {
 
-export const CreateDepositResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "username": zod.string().optional(),
-  "amount": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "paymentMethod": zod.string(),
-  "paymentMethodId": zod.number().nullish(),
-  "proofImageUrl": zod.string().nullish(),
-  "status": zod.enum(['pending', 'approved', 'rejected']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+  return customFetch<Deposit>(getCreateDepositUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(depositInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeposit>>, TError,{data: BodyType<DepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDeposit>>, TError,{data: BodyType<DepositInput>}, TContext> => {
+
+const mutationKey = ['createDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDeposit>>, {data: BodyType<DepositInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDeposit(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDepositMutationResult = NonNullable<Awaited<ReturnType<typeof createDeposit>>>
+    export type CreateDepositMutationBody = BodyType<DepositInput>
+    export type CreateDepositMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Submit a deposit request
+ */
+export const useCreateDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeposit>>, TError,{data: BodyType<DepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDeposit>>,
+        TError,
+        {data: BodyType<DepositInput>},
+        TContext
+      > => {
+      return useMutation(getCreateDepositMutationOptions(options));
+    }
+
+export const getGetDepositUrl = (depositId: number,) => {
+
+
+
+
+  return `/api/deposits/${depositId}`
+}
+
+/**
+ * @summary Get deposit by ID
+ */
+export const getDeposit = async (depositId: number, options?: RequestInit): Promise<Deposit> => {
+
+  return customFetch<Deposit>(getGetDepositUrl(depositId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDepositQueryKey = (depositId: number,) => {
+    return [
+    `/api/deposits/${depositId}`
+    ] as const;
+    }
+
+
+export const getGetDepositQueryOptions = <TData = Awaited<ReturnType<typeof getDeposit>>, TError = ErrorType<unknown>>(depositId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeposit>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDepositQueryKey(depositId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeposit>>> = ({ signal }) => getDeposit(depositId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: depositId !== null && depositId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeposit>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDepositQueryResult = NonNullable<Awaited<ReturnType<typeof getDeposit>>>
+export type GetDepositQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get deposit by ID
  */
-export const GetDepositParams = zod.object({
-  "depositId": zod.coerce.number()
-})
 
-export const GetDepositResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "username": zod.string().optional(),
-  "amount": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "paymentMethod": zod.string(),
-  "paymentMethodId": zod.number().nullish(),
-  "proofImageUrl": zod.string().nullish(),
-  "status": zod.enum(['pending', 'approved', 'rejected']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+export function useGetDeposit<TData = Awaited<ReturnType<typeof getDeposit>>, TError = ErrorType<unknown>>(
+ depositId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeposit>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDepositQueryOptions(depositId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetNotificationsUrl = () => {
+
+
+
+
+  return `/api/notifications`
+}
+
+/**
+ * @summary Get my notifications
+ */
+export const getNotifications = async ( options?: RequestInit): Promise<Notification[]> => {
+
+  return customFetch<Notification[]>(getGetNotificationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNotificationsQueryKey = () => {
+    return [
+    `/api/notifications`
+    ] as const;
+    }
+
+
+export const getGetNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof getNotifications>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNotificationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotifications>>> = ({ signal }) => getNotifications({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNotifications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof getNotifications>>>
+export type GetNotificationsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get my notifications
  */
-export const GetNotificationsResponseItem = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "title": zod.string(),
-  "message": zod.string(),
-  "type": zod.enum(['order', 'deposit', 'system', 'promotion']).optional(),
-  "isRead": zod.boolean(),
-  "relatedId": zod.number().nullish(),
-  "createdAt": zod.string()
-})
-export const GetNotificationsResponse = zod.array(GetNotificationsResponseItem)
 
+export function useGetNotifications<TData = Awaited<ReturnType<typeof getNotifications>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetNotificationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getMarkNotificationReadUrl = (notificationId: number,) => {
+
+
+
+
+  return `/api/notifications/${notificationId}/read`
+}
 
 /**
  * @summary Mark notification as read
  */
-export const MarkNotificationReadParams = zod.object({
-  "notificationId": zod.coerce.number()
-})
+export const markNotificationRead = async (notificationId: number, options?: RequestInit): Promise<Notification> => {
 
-export const MarkNotificationReadResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "title": zod.string(),
-  "message": zod.string(),
-  "type": zod.enum(['order', 'deposit', 'system', 'promotion']).optional(),
-  "isRead": zod.boolean(),
-  "relatedId": zod.number().nullish(),
-  "createdAt": zod.string()
-})
+  return customFetch<Notification>(getMarkNotificationReadUrl(notificationId),
+  {
+    ...options,
+    method: 'PATCH'
 
+
+  }
+);}
+
+
+
+
+
+export const getMarkNotificationReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markNotificationRead>>, TError,{notificationId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markNotificationRead>>, TError,{notificationId: number}, TContext> => {
+
+const mutationKey = ['markNotificationRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markNotificationRead>>, {notificationId: number}> = (props) => {
+          const {notificationId} = props ?? {};
+
+          return  markNotificationRead(notificationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkNotificationReadMutationResult = NonNullable<Awaited<ReturnType<typeof markNotificationRead>>>
+
+    export type MarkNotificationReadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Mark notification as read
+ */
+export const useMarkNotificationRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markNotificationRead>>, TError,{notificationId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markNotificationRead>>,
+        TError,
+        {notificationId: number},
+        TContext
+      > => {
+      return useMutation(getMarkNotificationReadMutationOptions(options));
+    }
+
+export const getMarkAllNotificationsReadUrl = () => {
+
+
+
+
+  return `/api/notifications/read-all`
+}
 
 /**
  * @summary Mark all notifications as read
  */
-export const MarkAllNotificationsReadResponse = zod.object({
-  "message": zod.string()
-})
+export const markAllNotificationsRead = async ( options?: RequestInit): Promise<MessageResponse> => {
+
+  return customFetch<MessageResponse>(getMarkAllNotificationsReadUrl(),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkAllNotificationsReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markAllNotificationsRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markAllNotificationsRead>>, TError,void, TContext> => {
+
+const mutationKey = ['markAllNotificationsRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markAllNotificationsRead>>, void> = () => {
+
+
+          return  markAllNotificationsRead(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkAllNotificationsReadMutationResult = NonNullable<Awaited<ReturnType<typeof markAllNotificationsRead>>>
+
+    export type MarkAllNotificationsReadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Mark all notifications as read
+ */
+export const useMarkAllNotificationsRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markAllNotificationsRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markAllNotificationsRead>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getMarkAllNotificationsReadMutationOptions(options));
+    }
+
+export const getGetAdminStatsUrl = () => {
+
+
+
+
+  return `/api/admin/stats`
+}
+
+/**
+ * @summary Get admin dashboard stats
+ */
+export const getAdminStats = async ( options?: RequestInit): Promise<AdminStats> => {
+
+  return customFetch<AdminStats>(getGetAdminStatsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminStatsQueryKey = () => {
+    return [
+    `/api/admin/stats`
+    ] as const;
+    }
+
+
+export const getGetAdminStatsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminStats>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminStatsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminStats>>> = ({ signal }) => getAdminStats({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminStats>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminStats>>>
+export type GetAdminStatsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get admin dashboard stats
  */
-export const GetAdminStatsResponse = zod.object({
-  "totalUsers": zod.number(),
-  "totalOrders": zod.number(),
-  "totalDeposits": zod.number(),
-  "pendingDeposits": zod.number(),
-  "pendingOrders": zod.number(),
-  "completedOrders": zod.number(),
-  "totalRevenue": zod.string(),
-  "salesUsd": zod.string(),
-  "salesSyp": zod.string(),
-  "recentOrders": zod.array(zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "gameId": zod.number(),
-  "packageId": zod.number().nullable(),
-  "productId": zod.number().nullable(),
-  "playerId": zod.string(),
-  "serverId": zod.string().nullish(),
-  "playerName": zod.string().nullish(),
-  "gameName": zod.string().optional(),
-  "packageName": zod.string().optional(),
-  "productName": zod.string().nullish(),
-  "productData": zod.record(zod.string(), zod.string()).nullish(),
-  "amount": zod.string(),
-  "totalPrice": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "status": zod.enum(['pending', 'processing', 'completed', 'rejected', 'failed', 'refunded']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})),
-  "recentDeposits": zod.array(zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "username": zod.string().optional(),
-  "amount": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "paymentMethod": zod.string(),
-  "paymentMethodId": zod.number().nullish(),
-  "proofImageUrl": zod.string().nullish(),
-  "status": zod.enum(['pending', 'approved', 'rejected']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-}))
-})
+
+export function useGetAdminStats<TData = Awaited<ReturnType<typeof getAdminStats>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminStatsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminGamesUrl = () => {
+
+
+
+
+  return `/api/admin/games`
+}
+
+/**
+ * @summary List all games for administration
+ */
+export const getAdminGames = async ( options?: RequestInit): Promise<Game[]> => {
+
+  return customFetch<Game[]>(getGetAdminGamesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminGamesQueryKey = () => {
+    return [
+    `/api/admin/games`
+    ] as const;
+    }
+
+
+export const getGetAdminGamesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminGames>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminGames>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminGamesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminGames>>> = ({ signal }) => getAdminGames({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminGames>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminGamesQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminGames>>>
+export type GetAdminGamesQueryError = ErrorType<unknown>
 
 
 /**
  * @summary List all games for administration
  */
-export const GetAdminGamesResponseItem = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "slug": zod.string(),
-  "description": zod.string().nullish(),
-  "imageUrl": zod.string().nullish(),
-  "playerIdLabel": zod.string().optional(),
-  "serverIdLabel": zod.string().nullish(),
-  "requiresServerId": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string()),
-  "isActive": zod.boolean(),
-  "createdAt": zod.string()
-})
-export const GetAdminGamesResponse = zod.array(GetAdminGamesResponseItem)
+
+export function useGetAdminGames<TData = Awaited<ReturnType<typeof getAdminGames>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminGames>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminGamesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminUsersUrl = () => {
+
+
+
+
+  return `/api/admin/users`
+}
+
+/**
+ * @summary List all users (admin)
+ */
+export const getAdminUsers = async ( options?: RequestInit): Promise<UserWithWallet[]> => {
+
+  return customFetch<UserWithWallet[]>(getGetAdminUsersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminUsersQueryKey = () => {
+    return [
+    `/api/admin/users`
+    ] as const;
+    }
+
+
+export const getGetAdminUsersQueryOptions = <TData = Awaited<ReturnType<typeof getAdminUsers>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminUsersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminUsers>>> = ({ signal }) => getAdminUsers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminUsersQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminUsers>>>
+export type GetAdminUsersQueryError = ErrorType<unknown>
 
 
 /**
  * @summary List all users (admin)
  */
-export const GetAdminUsersResponseItem = zod.object({
-  "id": zod.number(),
-  "username": zod.string(),
-  "email": zod.string(),
-  "fullName": zod.string().nullish(),
-  "role": zod.enum(['user', 'admin']),
-  "isActive": zod.boolean().optional(),
-  "createdAt": zod.string(),
-  "walletBalance": zod.string().nullish(),
-  "walletBalanceSyp": zod.string().nullish()
-})
-export const GetAdminUsersResponse = zod.array(GetAdminUsersResponseItem)
 
+export function useGetAdminUsers<TData = Awaited<ReturnType<typeof getAdminUsers>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminUsersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminUserUrl = (userId: number,) => {
+
+
+
+
+  return `/api/admin/users/${userId}`
+}
 
 /**
  * @summary Update user (admin)
  */
-export const UpdateAdminUserParams = zod.object({
-  "userId": zod.coerce.number()
-})
+export const updateAdminUser = async (userId: number,
+    adminUserUpdate: AdminUserUpdate, options?: RequestInit): Promise<User> => {
 
-export const UpdateAdminUserBody = zod.object({
-  "role": zod.enum(['user', 'admin']).optional(),
-  "isActive": zod.boolean().optional()
-})
+  return customFetch<User>(getUpdateAdminUserUrl(userId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(adminUserUpdate)
+  }
+);}
 
-export const UpdateAdminUserResponse = zod.object({
-  "id": zod.number(),
-  "username": zod.string(),
-  "email": zod.string(),
-  "fullName": zod.string().nullish(),
-  "role": zod.enum(['user', 'admin']),
-  "isActive": zod.boolean().optional(),
-  "createdAt": zod.string()
-})
 
+
+
+
+export const getUpdateAdminUserMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminUser>>, TError,{userId: number;data: BodyType<AdminUserUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminUser>>, TError,{userId: number;data: BodyType<AdminUserUpdate>}, TContext> => {
+
+const mutationKey = ['updateAdminUser'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminUser>>, {userId: number;data: BodyType<AdminUserUpdate>}> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  updateAdminUser(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminUserMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminUser>>>
+    export type UpdateAdminUserMutationBody = BodyType<AdminUserUpdate>
+    export type UpdateAdminUserMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update user (admin)
+ */
+export const useUpdateAdminUser = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminUser>>, TError,{userId: number;data: BodyType<AdminUserUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminUser>>,
+        TError,
+        {userId: number;data: BodyType<AdminUserUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateAdminUserMutationOptions(options));
+    }
+
+export const getAdjustUserBalanceUrl = (userId: number,) => {
+
+
+
+
+  return `/api/admin/users/${userId}/adjust-balance`
+}
 
 /**
  * @summary Manually adjust user wallet balance (admin)
  */
-export const AdjustUserBalanceParams = zod.object({
-  "userId": zod.coerce.number()
-})
+export const adjustUserBalance = async (userId: number,
+    balanceAdjustInput: BalanceAdjustInput, options?: RequestInit): Promise<Wallet> => {
 
-export const AdjustUserBalanceBody = zod.object({
-  "amount": zod.number(),
-  "description": zod.string()
-})
+  return customFetch<Wallet>(getAdjustUserBalanceUrl(userId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(balanceAdjustInput)
+  }
+);}
 
-export const AdjustUserBalanceResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "balance": zod.string(),
-  "balanceSyp": zod.string(),
-  "exchangeRate": zod.number()
-})
+
+
+
+
+export const getAdjustUserBalanceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustUserBalance>>, TError,{userId: number;data: BodyType<BalanceAdjustInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adjustUserBalance>>, TError,{userId: number;data: BodyType<BalanceAdjustInput>}, TContext> => {
+
+const mutationKey = ['adjustUserBalance'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adjustUserBalance>>, {userId: number;data: BodyType<BalanceAdjustInput>}> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  adjustUserBalance(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdjustUserBalanceMutationResult = NonNullable<Awaited<ReturnType<typeof adjustUserBalance>>>
+    export type AdjustUserBalanceMutationBody = BodyType<BalanceAdjustInput>
+    export type AdjustUserBalanceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Manually adjust user wallet balance (admin)
+ */
+export const useAdjustUserBalance = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustUserBalance>>, TError,{userId: number;data: BodyType<BalanceAdjustInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adjustUserBalance>>,
+        TError,
+        {userId: number;data: BodyType<BalanceAdjustInput>},
+        TContext
+      > => {
+      return useMutation(getAdjustUserBalanceMutationOptions(options));
+    }
+
+export const getGetAdminOrdersUrl = (params?: GetAdminOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/orders?${stringifiedParams}` : `/api/admin/orders`
+}
+
+/**
+ * @summary List all orders (admin)
+ */
+export const getAdminOrders = async (params?: GetAdminOrdersParams, options?: RequestInit): Promise<Order[]> => {
+
+  return customFetch<Order[]>(getGetAdminOrdersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminOrdersQueryKey = (params?: GetAdminOrdersParams,) => {
+    return [
+    `/api/admin/orders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminOrdersQueryOptions = <TData = Awaited<ReturnType<typeof getAdminOrders>>, TError = ErrorType<unknown>>(params?: GetAdminOrdersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminOrdersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminOrders>>> = ({ signal }) => getAdminOrders(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminOrders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOrders>>>
+export type GetAdminOrdersQueryError = ErrorType<unknown>
 
 
 /**
  * @summary List all orders (admin)
  */
-export const GetAdminOrdersQueryParams = zod.object({
-  "status": zod.enum(['pending', 'processing', 'completed', 'rejected', 'failed', 'refunded']).optional(),
-  "gameId": zod.coerce.number().optional(),
-  "search": zod.coerce.string().optional()
-})
 
-export const GetAdminOrdersResponseItem = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "gameId": zod.number(),
-  "packageId": zod.number().nullable(),
-  "productId": zod.number().nullable(),
-  "playerId": zod.string(),
-  "serverId": zod.string().nullish(),
-  "playerName": zod.string().nullish(),
-  "gameName": zod.string().optional(),
-  "packageName": zod.string().optional(),
-  "productName": zod.string().nullish(),
-  "productData": zod.record(zod.string(), zod.string()).nullish(),
-  "amount": zod.string(),
-  "totalPrice": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "status": zod.enum(['pending', 'processing', 'completed', 'rejected', 'failed', 'refunded']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
-export const GetAdminOrdersResponse = zod.array(GetAdminOrdersResponseItem)
+export function useGetAdminOrders<TData = Awaited<ReturnType<typeof getAdminOrders>>, TError = ErrorType<unknown>>(
+ params?: GetAdminOrdersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminOrdersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateOrderStatusUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/admin/orders/${orderId}/status`
+}
 
 /**
  * @summary Update order status (admin)
  */
-export const UpdateOrderStatusParams = zod.object({
-  "orderId": zod.coerce.number()
-})
+export const updateOrderStatus = async (orderId: number,
+    orderStatusUpdate: OrderStatusUpdate, options?: RequestInit): Promise<Order> => {
 
-export const UpdateOrderStatusBody = zod.object({
-  "status": zod.enum(['pending', 'processing', 'completed', 'rejected', 'failed', 'refunded']),
-  "notes": zod.string().optional()
-})
+  return customFetch<Order>(getUpdateOrderStatusUrl(orderId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(orderStatusUpdate)
+  }
+);}
 
-export const UpdateOrderStatusResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "gameId": zod.number(),
-  "packageId": zod.number().nullable(),
-  "productId": zod.number().nullable(),
-  "playerId": zod.string(),
-  "serverId": zod.string().nullish(),
-  "playerName": zod.string().nullish(),
-  "gameName": zod.string().optional(),
-  "packageName": zod.string().optional(),
-  "productName": zod.string().nullish(),
-  "productData": zod.record(zod.string(), zod.string()).nullish(),
-  "amount": zod.string(),
-  "totalPrice": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "status": zod.enum(['pending', 'processing', 'completed', 'rejected', 'failed', 'refunded']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+
+
+
+
+export const getUpdateOrderStatusMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{orderId: number;data: BodyType<OrderStatusUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{orderId: number;data: BodyType<OrderStatusUpdate>}, TContext> => {
+
+const mutationKey = ['updateOrderStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderStatus>>, {orderId: number;data: BodyType<OrderStatusUpdate>}> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  updateOrderStatus(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrderStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderStatus>>>
+    export type UpdateOrderStatusMutationBody = BodyType<OrderStatusUpdate>
+    export type UpdateOrderStatusMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update order status (admin)
+ */
+export const useUpdateOrderStatus = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{orderId: number;data: BodyType<OrderStatusUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrderStatus>>,
+        TError,
+        {orderId: number;data: BodyType<OrderStatusUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrderStatusMutationOptions(options));
+    }
+
+export const getGetAdminProductsUrl = (params?: GetAdminProductsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/products?${stringifiedParams}` : `/api/admin/products`
+}
+
+/**
+ * @summary List all products (admin)
+ */
+export const getAdminProducts = async (params?: GetAdminProductsParams, options?: RequestInit): Promise<Product[]> => {
+
+  return customFetch<Product[]>(getGetAdminProductsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminProductsQueryKey = (params?: GetAdminProductsParams,) => {
+    return [
+    `/api/admin/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminProductsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminProducts>>, TError = ErrorType<unknown>>(params?: GetAdminProductsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminProductsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminProducts>>> = ({ signal }) => getAdminProducts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminProducts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminProductsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminProducts>>>
+export type GetAdminProductsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary List all products (admin)
  */
-export const GetAdminProductsQueryParams = zod.object({
-  "search": zod.coerce.string().optional()
-})
 
-export const GetAdminProductsResponseItem = zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "gameName": zod.string(),
-  "name": zod.string(),
-  "price": zod.number(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "requiredFields": zod.array(zod.string()),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
-export const GetAdminProductsResponse = zod.array(GetAdminProductsResponseItem)
+export function useGetAdminProducts<TData = Awaited<ReturnType<typeof getAdminProducts>>, TError = ErrorType<unknown>>(
+ params?: GetAdminProductsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminProductsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateProductUrl = () => {
+
+
+
+
+  return `/api/admin/products`
+}
 
 /**
  * @summary Create product (admin)
  */
-export const CreateProductBody = zod.object({
-  "gameId": zod.number(),
-  "name": zod.string(),
-  "price": zod.number(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string())
-})
+export const createProduct = async (productInput: ProductInput, options?: RequestInit): Promise<Product> => {
 
-export const CreateProductResponse = zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "gameName": zod.string(),
-  "name": zod.string(),
-  "price": zod.number(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "requiredFields": zod.array(zod.string()),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+  return customFetch<Product>(getCreateProductUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(productInput)
+  }
+);}
 
+
+
+
+
+export const getCreateProductMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProduct>>, TError,{data: BodyType<ProductInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProduct>>, TError,{data: BodyType<ProductInput>}, TContext> => {
+
+const mutationKey = ['createProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProduct>>, {data: BodyType<ProductInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createProduct(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProductMutationResult = NonNullable<Awaited<ReturnType<typeof createProduct>>>
+    export type CreateProductMutationBody = BodyType<ProductInput>
+    export type CreateProductMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create product (admin)
+ */
+export const useCreateProduct = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProduct>>, TError,{data: BodyType<ProductInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createProduct>>,
+        TError,
+        {data: BodyType<ProductInput>},
+        TContext
+      > => {
+      return useMutation(getCreateProductMutationOptions(options));
+    }
+
+export const getUpdateProductUrl = (productId: number,) => {
+
+
+
+
+  return `/api/admin/products/${productId}`
+}
 
 /**
  * @summary Update product (admin)
  */
-export const UpdateProductParams = zod.object({
-  "productId": zod.coerce.number()
-})
+export const updateProduct = async (productId: number,
+    productUpdate: ProductUpdate, options?: RequestInit): Promise<Product> => {
 
-export const UpdateProductBody = zod.object({
-  "gameId": zod.number().optional(),
-  "name": zod.string().optional(),
-  "price": zod.number().optional(),
-  "currency": zod.enum(['USD', 'SYP']).optional(),
-  "isActive": zod.boolean().optional(),
-  "requiredFields": zod.array(zod.string()).optional()
-})
+  return customFetch<Product>(getUpdateProductUrl(productId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(productUpdate)
+  }
+);}
 
-export const UpdateProductResponse = zod.object({
-  "id": zod.number(),
-  "gameId": zod.number(),
-  "gameName": zod.string(),
-  "name": zod.string(),
-  "price": zod.number(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "requiredFields": zod.array(zod.string()),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
 
+
+
+
+export const getUpdateProductMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProduct>>, TError,{productId: number;data: BodyType<ProductUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProduct>>, TError,{productId: number;data: BodyType<ProductUpdate>}, TContext> => {
+
+const mutationKey = ['updateProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProduct>>, {productId: number;data: BodyType<ProductUpdate>}> = (props) => {
+          const {productId,data} = props ?? {};
+
+          return  updateProduct(productId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProductMutationResult = NonNullable<Awaited<ReturnType<typeof updateProduct>>>
+    export type UpdateProductMutationBody = BodyType<ProductUpdate>
+    export type UpdateProductMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update product (admin)
+ */
+export const useUpdateProduct = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProduct>>, TError,{productId: number;data: BodyType<ProductUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateProduct>>,
+        TError,
+        {productId: number;data: BodyType<ProductUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateProductMutationOptions(options));
+    }
+
+export const getDeleteProductUrl = (productId: number,) => {
+
+
+
+
+  return `/api/admin/products/${productId}`
+}
 
 /**
  * @summary Delete product (admin)
  */
-export const DeleteProductParams = zod.object({
-  "productId": zod.coerce.number()
-})
+export const deleteProduct = async (productId: number, options?: RequestInit): Promise<MessageResponse> => {
 
-export const DeleteProductResponse = zod.object({
-  "message": zod.string()
-})
+  return customFetch<MessageResponse>(getDeleteProductUrl(productId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteProductMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{productId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{productId: number}, TContext> => {
+
+const mutationKey = ['deleteProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteProduct>>, {productId: number}> = (props) => {
+          const {productId} = props ?? {};
+
+          return  deleteProduct(productId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteProductMutationResult = NonNullable<Awaited<ReturnType<typeof deleteProduct>>>
+
+    export type DeleteProductMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete product (admin)
+ */
+export const useDeleteProduct = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{productId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteProduct>>,
+        TError,
+        {productId: number},
+        TContext
+      > => {
+      return useMutation(getDeleteProductMutationOptions(options));
+    }
+
+export const getGetAdminDepositsUrl = () => {
+
+
+
+
+  return `/api/admin/deposits`
+}
+
+/**
+ * @summary List all deposits (admin)
+ */
+export const getAdminDeposits = async ( options?: RequestInit): Promise<Deposit[]> => {
+
+  return customFetch<Deposit[]>(getGetAdminDepositsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminDepositsQueryKey = () => {
+    return [
+    `/api/admin/deposits`
+    ] as const;
+    }
+
+
+export const getGetAdminDepositsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminDeposits>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminDepositsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminDeposits>>> = ({ signal }) => getAdminDeposits({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminDeposits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminDepositsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminDeposits>>>
+export type GetAdminDepositsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary List all deposits (admin)
  */
-export const GetAdminDepositsResponseItem = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "username": zod.string().optional(),
-  "amount": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "paymentMethod": zod.string(),
-  "paymentMethodId": zod.number().nullish(),
-  "proofImageUrl": zod.string().nullish(),
-  "status": zod.enum(['pending', 'approved', 'rejected']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
-export const GetAdminDepositsResponse = zod.array(GetAdminDepositsResponseItem)
 
+export function useGetAdminDeposits<TData = Awaited<ReturnType<typeof getAdminDeposits>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminDeposits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminDepositsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApproveDepositUrl = (depositId: number,) => {
+
+
+
+
+  return `/api/admin/deposits/${depositId}/approve`
+}
 
 /**
  * @summary Approve a deposit (admin) - adds balance to user wallet
  */
-export const ApproveDepositParams = zod.object({
-  "depositId": zod.coerce.number()
-})
+export const approveDeposit = async (depositId: number, options?: RequestInit): Promise<Deposit> => {
 
-export const ApproveDepositResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "username": zod.string().optional(),
-  "amount": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "paymentMethod": zod.string(),
-  "paymentMethodId": zod.number().nullish(),
-  "proofImageUrl": zod.string().nullish(),
-  "status": zod.enum(['pending', 'approved', 'rejected']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+  return customFetch<Deposit>(getApproveDepositUrl(depositId),
+  {
+    ...options,
+    method: 'PATCH'
 
+
+  }
+);}
+
+
+
+
+
+export const getApproveDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveDeposit>>, TError,{depositId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveDeposit>>, TError,{depositId: number}, TContext> => {
+
+const mutationKey = ['approveDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveDeposit>>, {depositId: number}> = (props) => {
+          const {depositId} = props ?? {};
+
+          return  approveDeposit(depositId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveDepositMutationResult = NonNullable<Awaited<ReturnType<typeof approveDeposit>>>
+
+    export type ApproveDepositMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Approve a deposit (admin) - adds balance to user wallet
+ */
+export const useApproveDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveDeposit>>, TError,{depositId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveDeposit>>,
+        TError,
+        {depositId: number},
+        TContext
+      > => {
+      return useMutation(getApproveDepositMutationOptions(options));
+    }
+
+export const getRejectDepositUrl = (depositId: number,) => {
+
+
+
+
+  return `/api/admin/deposits/${depositId}/reject`
+}
 
 /**
  * @summary Reject a deposit (admin)
  */
-export const RejectDepositParams = zod.object({
-  "depositId": zod.coerce.number()
-})
+export const rejectDeposit = async (depositId: number,
+    rejectDepositInput: RejectDepositInput, options?: RequestInit): Promise<Deposit> => {
 
-export const RejectDepositBody = zod.object({
-  "notes": zod.string()
-})
+  return customFetch<Deposit>(getRejectDepositUrl(depositId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(rejectDepositInput)
+  }
+);}
 
-export const RejectDepositResponse = zod.object({
-  "id": zod.number(),
-  "userId": zod.number(),
-  "username": zod.string().optional(),
-  "amount": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "paymentMethod": zod.string(),
-  "paymentMethodId": zod.number().nullish(),
-  "proofImageUrl": zod.string().nullish(),
-  "status": zod.enum(['pending', 'approved', 'rejected']),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string().optional()
-})
+
+
+
+
+export const getRejectDepositMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectDeposit>>, TError,{depositId: number;data: BodyType<RejectDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectDeposit>>, TError,{depositId: number;data: BodyType<RejectDepositInput>}, TContext> => {
+
+const mutationKey = ['rejectDeposit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectDeposit>>, {depositId: number;data: BodyType<RejectDepositInput>}> = (props) => {
+          const {depositId,data} = props ?? {};
+
+          return  rejectDeposit(depositId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectDepositMutationResult = NonNullable<Awaited<ReturnType<typeof rejectDeposit>>>
+    export type RejectDepositMutationBody = BodyType<RejectDepositInput>
+    export type RejectDepositMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reject a deposit (admin)
+ */
+export const useRejectDeposit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectDeposit>>, TError,{depositId: number;data: BodyType<RejectDepositInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof rejectDeposit>>,
+        TError,
+        {depositId: number;data: BodyType<RejectDepositInput>},
+        TContext
+      > => {
+      return useMutation(getRejectDepositMutationOptions(options));
+    }
+
+export const getGetSettingsUrl = () => {
+
+
+
+
+  return `/api/settings`
+}
+
+/**
+ * @summary Get public platform settings (exchange rate, payment methods)
+ */
+export const getSettings = async ( options?: RequestInit): Promise<PlatformSettings> => {
+
+  return customFetch<PlatformSettings>(getGetSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSettingsQueryKey = () => {
+    return [
+    `/api/settings`
+    ] as const;
+    }
+
+
+export const getGetSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSettings>>> = ({ signal }) => getSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getSettings>>>
+export type GetSettingsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get public platform settings (exchange rate, payment methods)
  */
-export const GetSettingsResponse = zod.object({
-  "exchangeRate": zod.number(),
-  "minDepositUsd": zod.number(),
-  "minDepositSyp": zod.number(),
-  "paymentMethods": zod.array(zod.object({
-  "id": zod.number(),
-  "slug": zod.string(),
-  "name": zod.string(),
-  "accountNumber": zod.string(),
-  "instructions": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "sortOrder": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-}))
-})
+
+export function useGetSettings<TData = Awaited<ReturnType<typeof getSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings`
+}
+
+/**
+ * @summary Get all settings (admin)
+ */
+export const getAdminSettings = async ( options?: RequestInit): Promise<AdminSettingsMap> => {
+
+  return customFetch<AdminSettingsMap>(getGetAdminSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSettingsQueryKey = () => {
+    return [
+    `/api/admin/settings`
+    ] as const;
+    }
+
+
+export const getGetAdminSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSettings>>> = ({ signal }) => getAdminSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSettings>>>
+export type GetAdminSettingsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary Get all settings (admin)
  */
-export const GetAdminSettingsResponse = zod.object({
-  "exchange_rate": zod.string().optional(),
-  "min_deposit_usd": zod.string().optional(),
-  "min_deposit_syp": zod.string().optional(),
-  "contact_phone": zod.string().optional(),
-  "contact_email": zod.string().optional(),
-  "contact_address": zod.string().optional()
-})
 
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminSettingUrl = () => {
+
+
+
+
+  return `/api/admin/settings`
+}
 
 /**
  * @summary Upsert a setting (admin)
  */
-export const UpdateAdminSettingBody = zod.object({
-  "key": zod.string(),
-  "value": zod.string()
-})
+export const updateAdminSetting = async (settingInput: SettingInput, options?: RequestInit): Promise<SettingKV> => {
 
-export const UpdateAdminSettingResponse = zod.object({
-  "key": zod.string(),
-  "value": zod.string()
-})
+  return customFetch<SettingKV>(getUpdateAdminSettingUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(settingInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminSettingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSetting>>, TError,{data: BodyType<SettingInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSetting>>, TError,{data: BodyType<SettingInput>}, TContext> => {
+
+const mutationKey = ['updateAdminSetting'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSetting>>, {data: BodyType<SettingInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminSetting(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSettingMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSetting>>>
+    export type UpdateAdminSettingMutationBody = BodyType<SettingInput>
+    export type UpdateAdminSettingMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Upsert a setting (admin)
+ */
+export const useUpdateAdminSetting = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSetting>>, TError,{data: BodyType<SettingInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSetting>>,
+        TError,
+        {data: BodyType<SettingInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSettingMutationOptions(options));
+    }
+
+export const getGetAdminPaymentMethodsUrl = () => {
+
+
+
+
+  return `/api/admin/payment-methods`
+}
+
+/**
+ * @summary List all payment methods (admin)
+ */
+export const getAdminPaymentMethods = async ( options?: RequestInit): Promise<PaymentMethod[]> => {
+
+  return customFetch<PaymentMethod[]>(getGetAdminPaymentMethodsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminPaymentMethodsQueryKey = () => {
+    return [
+    `/api/admin/payment-methods`
+    ] as const;
+    }
+
+
+export const getGetAdminPaymentMethodsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminPaymentMethods>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminPaymentMethods>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminPaymentMethodsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminPaymentMethods>>> = ({ signal }) => getAdminPaymentMethods({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminPaymentMethods>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminPaymentMethodsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminPaymentMethods>>>
+export type GetAdminPaymentMethodsQueryError = ErrorType<unknown>
 
 
 /**
  * @summary List all payment methods (admin)
  */
-export const GetAdminPaymentMethodsResponseItem = zod.object({
-  "id": zod.number(),
-  "slug": zod.string(),
-  "name": zod.string(),
-  "accountNumber": zod.string(),
-  "instructions": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "sortOrder": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
-export const GetAdminPaymentMethodsResponse = zod.array(GetAdminPaymentMethodsResponseItem)
 
+export function useGetAdminPaymentMethods<TData = Awaited<ReturnType<typeof getAdminPaymentMethods>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminPaymentMethods>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminPaymentMethodsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePaymentMethodUrl = () => {
+
+
+
+
+  return `/api/admin/payment-methods`
+}
 
 /**
  * @summary Create a payment method (admin)
  */
-export const CreatePaymentMethodBody = zod.object({
-  "slug": zod.string(),
-  "name": zod.string(),
-  "accountNumber": zod.string(),
-  "instructions": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']).optional(),
-  "isActive": zod.boolean().optional(),
-  "sortOrder": zod.number().optional()
-})
+export const createPaymentMethod = async (paymentMethodInput: PaymentMethodInput, options?: RequestInit): Promise<PaymentMethod> => {
 
-export const CreatePaymentMethodResponse = zod.object({
-  "id": zod.number(),
-  "slug": zod.string(),
-  "name": zod.string(),
-  "accountNumber": zod.string(),
-  "instructions": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "sortOrder": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
+  return customFetch<PaymentMethod>(getCreatePaymentMethodUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(paymentMethodInput)
+  }
+);}
 
+
+
+
+
+export const getCreatePaymentMethodMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentMethod>>, TError,{data: BodyType<PaymentMethodInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPaymentMethod>>, TError,{data: BodyType<PaymentMethodInput>}, TContext> => {
+
+const mutationKey = ['createPaymentMethod'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPaymentMethod>>, {data: BodyType<PaymentMethodInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPaymentMethod(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePaymentMethodMutationResult = NonNullable<Awaited<ReturnType<typeof createPaymentMethod>>>
+    export type CreatePaymentMethodMutationBody = BodyType<PaymentMethodInput>
+    export type CreatePaymentMethodMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a payment method (admin)
+ */
+export const useCreatePaymentMethod = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentMethod>>, TError,{data: BodyType<PaymentMethodInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPaymentMethod>>,
+        TError,
+        {data: BodyType<PaymentMethodInput>},
+        TContext
+      > => {
+      return useMutation(getCreatePaymentMethodMutationOptions(options));
+    }
+
+export const getUpdatePaymentMethodUrl = (methodId: number,) => {
+
+
+
+
+  return `/api/admin/payment-methods/${methodId}`
+}
 
 /**
  * @summary Update a payment method (admin)
  */
-export const UpdatePaymentMethodParams = zod.object({
-  "methodId": zod.coerce.number()
-})
+export const updatePaymentMethod = async (methodId: number,
+    paymentMethodUpdate: PaymentMethodUpdate, options?: RequestInit): Promise<PaymentMethod> => {
 
-export const UpdatePaymentMethodBody = zod.object({
-  "name": zod.string().optional(),
-  "accountNumber": zod.string().optional(),
-  "instructions": zod.string().optional(),
-  "currency": zod.enum(['USD', 'SYP']).optional(),
-  "isActive": zod.boolean().optional(),
-  "sortOrder": zod.number().optional()
-})
+  return customFetch<PaymentMethod>(getUpdatePaymentMethodUrl(methodId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(paymentMethodUpdate)
+  }
+);}
 
-export const UpdatePaymentMethodResponse = zod.object({
-  "id": zod.number(),
-  "slug": zod.string(),
-  "name": zod.string(),
-  "accountNumber": zod.string(),
-  "instructions": zod.string(),
-  "currency": zod.enum(['USD', 'SYP']),
-  "isActive": zod.boolean(),
-  "sortOrder": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
 
+
+
+
+export const getUpdatePaymentMethodMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePaymentMethod>>, TError,{methodId: number;data: BodyType<PaymentMethodUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePaymentMethod>>, TError,{methodId: number;data: BodyType<PaymentMethodUpdate>}, TContext> => {
+
+const mutationKey = ['updatePaymentMethod'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePaymentMethod>>, {methodId: number;data: BodyType<PaymentMethodUpdate>}> = (props) => {
+          const {methodId,data} = props ?? {};
+
+          return  updatePaymentMethod(methodId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePaymentMethodMutationResult = NonNullable<Awaited<ReturnType<typeof updatePaymentMethod>>>
+    export type UpdatePaymentMethodMutationBody = BodyType<PaymentMethodUpdate>
+    export type UpdatePaymentMethodMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update a payment method (admin)
+ */
+export const useUpdatePaymentMethod = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePaymentMethod>>, TError,{methodId: number;data: BodyType<PaymentMethodUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePaymentMethod>>,
+        TError,
+        {methodId: number;data: BodyType<PaymentMethodUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdatePaymentMethodMutationOptions(options));
+    }
+
+export const getDeletePaymentMethodUrl = (methodId: number,) => {
+
+
+
+
+  return `/api/admin/payment-methods/${methodId}`
+}
 
 /**
  * @summary Delete a payment method (admin)
  */
-export const DeletePaymentMethodParams = zod.object({
-  "methodId": zod.coerce.number()
-})
+export const deletePaymentMethod = async (methodId: number, options?: RequestInit): Promise<MessageResponse> => {
 
-export const DeletePaymentMethodResponse = zod.object({
-  "message": zod.string()
-})
+  return customFetch<MessageResponse>(getDeletePaymentMethodUrl(methodId),
+  {
+    ...options,
+    method: 'DELETE'
 
+
+  }
+);}
+
+
+
+
+
+export const getDeletePaymentMethodMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePaymentMethod>>, TError,{methodId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePaymentMethod>>, TError,{methodId: number}, TContext> => {
+
+const mutationKey = ['deletePaymentMethod'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePaymentMethod>>, {methodId: number}> = (props) => {
+          const {methodId} = props ?? {};
+
+          return  deletePaymentMethod(methodId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePaymentMethodMutationResult = NonNullable<Awaited<ReturnType<typeof deletePaymentMethod>>>
+
+    export type DeletePaymentMethodMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a payment method (admin)
+ */
+export const useDeletePaymentMethod = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePaymentMethod>>, TError,{methodId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deletePaymentMethod>>,
+        TError,
+        {methodId: number},
+        TContext
+      > => {
+      return useMutation(getDeletePaymentMethodMutationOptions(options));
+    }
 

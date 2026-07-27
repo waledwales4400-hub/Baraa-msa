@@ -1,0 +1,1655 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Game Charging Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: wallet
+    description: Wallet and transactions
+  - name: games
+    description: Games and packages
+  - name: products
+    description: Store products
+  - name: orders
+    description: Charging orders
+  - name: deposits
+    description: Deposit requests
+  - name: notifications
+    description: User notifications
+  - name: admin
+    description: Admin operations
+  - name: settings
+    description: Platform settings and payment methods
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ───────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── WALLET ─────────────────────────────────────────────────────────────────
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get my wallet balance
+      responses:
+        "200":
+          description: Wallet info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+
+  /wallet/transactions:
+    get:
+      operationId: getTransactions
+      tags: [wallet]
+      summary: Get my transaction history
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+
+  # ─── GAMES ──────────────────────────────────────────────────────────────────
+  /games:
+    get:
+      operationId: getGames
+      tags: [games]
+      summary: List all active games
+      responses:
+        "200":
+          description: List of games
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Game"
+    post:
+      operationId: createGame
+      tags: [games]
+      summary: Create a game (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GameInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+
+  /games/{gameId}:
+    get:
+      operationId: getGame
+      tags: [games]
+      summary: Get game by ID
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Game
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameWithPackages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateGame
+      tags: [games]
+      summary: Update a game (admin)
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GameUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Game"
+    delete:
+      operationId: deleteGame
+      tags: [games]
+      summary: Delete a game (admin)
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /games/{gameId}/packages:
+    get:
+      operationId: getGamePackages
+      tags: [games]
+      summary: Get packages for a game
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Packages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Package"
+    post:
+      operationId: createPackage
+      tags: [games]
+      summary: Create package for a game (admin)
+      parameters:
+        - name: gameId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PackageInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+
+  /packages/{packageId}:
+    patch:
+      operationId: updatePackage
+      tags: [games]
+      summary: Update a package (admin)
+      parameters:
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PackageUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+    delete:
+      operationId: deletePackage
+      tags: [games]
+      summary: Delete a package (admin)
+      parameters:
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ─── PRODUCTS ────────────────────────────────────────────────────────────────
+  /products:
+    get:
+      operationId: getProducts
+      tags: [products]
+      summary: List active products, optionally filtered by game
+      parameters:
+        - name: gameId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Products list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/{productId}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get product details
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── ORDERS ─────────────────────────────────────────────────────────────────
+  /orders:
+    get:
+      operationId: getOrders
+      tags: [orders]
+      summary: Get my orders
+      responses:
+        "200":
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Place a charging order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Order placed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: Insufficient balance or validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get order by ID
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  # ─── DEPOSITS ───────────────────────────────────────────────────────────────
+  /deposits:
+    get:
+      operationId: getDeposits
+      tags: [deposits]
+      summary: Get my deposit requests
+      responses:
+        "200":
+          description: Deposit list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deposit"
+    post:
+      operationId: createDeposit
+      tags: [deposits]
+      summary: Submit a deposit request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositInput"
+      responses:
+        "201":
+          description: Deposit submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+
+  /deposits/{depositId}:
+    get:
+      operationId: getDeposit
+      tags: [deposits]
+      summary: Get deposit by ID
+      parameters:
+        - name: depositId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deposit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+
+  # ─── NOTIFICATIONS ───────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get my notifications
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    patch:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: All marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ─── ADMIN ───────────────────────────────────────────────────────────────────
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/games:
+    get:
+      operationId: getAdminGames
+      tags: [admin]
+      summary: List all games for administration
+      responses:
+        "200":
+          description: All games
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Game"
+
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: List all users (admin)
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserWithWallet"
+
+  /admin/users/{userId}:
+    patch:
+      operationId: updateAdminUser
+      tags: [admin]
+      summary: Update user (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/users/{userId}/adjust-balance:
+    post:
+      operationId: adjustUserBalance
+      tags: [admin]
+      summary: Manually adjust user wallet balance (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BalanceAdjustInput"
+      responses:
+        "200":
+          description: Balance adjusted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+
+  /admin/orders:
+    get:
+      operationId: getAdminOrders
+      tags: [admin]
+      summary: List all orders (admin)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, processing, completed, rejected, failed, refunded]
+        - name: gameId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /admin/orders/{orderId}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [admin]
+      summary: Update order status (admin)
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /admin/products:
+    get:
+      operationId: getAdminProducts
+      tags: [admin]
+      summary: List all products (admin)
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Products list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [admin]
+      summary: Create product (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  /admin/products/{productId}:
+    patch:
+      operationId: updateProduct
+      tags: [admin]
+      summary: Update product (admin)
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    delete:
+      operationId: deleteProduct
+      tags: [admin]
+      summary: Delete product (admin)
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Product deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/deposits:
+    get:
+      operationId: getAdminDeposits
+      tags: [admin]
+      summary: List all deposits (admin)
+      responses:
+        "200":
+          description: All deposits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deposit"
+
+  /admin/deposits/{depositId}/approve:
+    patch:
+      operationId: approveDeposit
+      tags: [admin]
+      summary: Approve a deposit (admin) - adds balance to user wallet
+      parameters:
+        - name: depositId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deposit approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+
+  /admin/deposits/{depositId}/reject:
+    patch:
+      operationId: rejectDeposit
+      tags: [admin]
+      summary: Reject a deposit (admin)
+      parameters:
+        - name: depositId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectDepositInput"
+      responses:
+        "200":
+          description: Deposit rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+
+  # ─── SETTINGS ────────────────────────────────────────────────────────────────
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get public platform settings (exchange rate, payment methods)
+      responses:
+        "200":
+          description: Platform settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformSettings"
+
+  /admin/settings:
+    get:
+      operationId: getAdminSettings
+      tags: [admin]
+      summary: Get all settings (admin)
+      responses:
+        "200":
+          description: All settings key-value map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSettingsMap"
+    patch:
+      operationId: updateAdminSetting
+      tags: [admin]
+      summary: Upsert a setting (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingInput"
+      responses:
+        "200":
+          description: Updated setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingKV"
+
+  /admin/payment-methods:
+    get:
+      operationId: getAdminPaymentMethods
+      tags: [admin]
+      summary: List all payment methods (admin)
+      responses:
+        "200":
+          description: Payment methods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentMethod"
+    post:
+      operationId: createPaymentMethod
+      tags: [admin]
+      summary: Create a payment method (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentMethodInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentMethod"
+
+  /admin/payment-methods/{methodId}:
+    patch:
+      operationId: updatePaymentMethod
+      tags: [admin]
+      summary: Update a payment method (admin)
+      parameters:
+        - name: methodId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentMethodUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentMethod"
+    delete:
+      operationId: deletePaymentMethod
+      tags: [admin]
+      summary: Delete a payment method (admin)
+      parameters:
+        - name: methodId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    # ─── AUTH ─────────────────────────────────────────────────────────────────
+    RegisterInput:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        fullName:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, username, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [user, admin]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    UserWithWallet:
+      type: object
+      required: [id, username, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [user, admin]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        walletBalance:
+          type: ["string", "null"]
+        walletBalanceSyp:
+          type: ["string", "null"]
+
+    AdminUserUpdate:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, admin]
+        isActive:
+          type: boolean
+
+    # ─── WALLET ───────────────────────────────────────────────────────────────
+    Wallet:
+      type: object
+      required: [id, userId, balance, balanceSyp, exchangeRate]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        balance:
+          type: string
+        balanceSyp:
+          type: string
+        exchangeRate:
+          type: number
+
+    Transaction:
+      type: object
+      required: [id, userId, type, amount, currency, description, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [credit, debit]
+        amount:
+          type: string
+        currency:
+          type: string
+          enum: [USD, SYP]
+        description:
+          type: string
+        referenceType:
+          type: ["string", "null"]
+        referenceId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    BalanceAdjustInput:
+      type: object
+      required: [amount, description]
+      properties:
+        amount:
+          type: number
+        description:
+          type: string
+
+    # ─── GAMES ────────────────────────────────────────────────────────────────
+    Game:
+      type: object
+      required: [id, name, slug, isActive, createdAt, requiredFields]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        playerIdLabel:
+          type: string
+        serverIdLabel:
+          type: ["string", "null"]
+        requiresServerId:
+          type: boolean
+        requiredFields:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    GameWithPackages:
+      type: object
+      required: [id, name, slug, isActive, createdAt, requiredFields, packages]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        playerIdLabel:
+          type: string
+        serverIdLabel:
+          type: ["string", "null"]
+        requiresServerId:
+          type: boolean
+        requiredFields:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+        packages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Package"
+
+    GameInput:
+      type: object
+      required: [name, slug, playerIdLabel]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        playerIdLabel:
+          type: string
+        serverIdLabel:
+          type: string
+        requiresServerId:
+          type: boolean
+        requiredFields:
+          type: array
+          items:
+            type: string
+
+    GameUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        playerIdLabel:
+          type: string
+        serverIdLabel:
+          type: string
+        requiresServerId:
+          type: boolean
+        requiredFields:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+
+    Package:
+      type: object
+      required: [id, gameId, name, amount, price, currency, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        gameId:
+          type: integer
+        name:
+          type: string
+        amount:
+          type: string
+        price:
+          type: string
+        currency:
+          type: string
+          enum: [USD, SYP]
+        originalPrice:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    PackageInput:
+      type: object
+      required: [name, amount, price, currency]
+      properties:
+        name:
+          type: string
+        amount:
+          type: string
+        price:
+          type: number
+        currency:
+          type: string
+          enum: [USD, SYP]
+        originalPrice:
+          type: number
+        description:
+          type: string
+
+    PackageUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        amount:
+          type: string
+        price:
+          type: number
+        currency:
+          type: string
+          enum: [USD, SYP]
+        originalPrice:
+          type: number
+        description:
+          type: string
+        isActive:
+          type: boolean
+
+    # ─── PRODUCTS ──────────────────────────────────────────────────────────────
+    Product:
+      type: object
+      required: [id, gameId, gameName, name, price, currency, isActive, requiredFields, createdAt]
+      properties:
+        id:
+          type: integer
+        gameId:
+          type: integer
+        gameName:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        currency:
+          type: string
+          enum: [USD, SYP]
+        isActive:
+          type: boolean
+        requiredFields:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ProductInput:
+      type: object
+      required: [gameId, name, price, currency, requiredFields]
+      properties:
+        gameId:
+          type: integer
+        name:
+          type: string
+        price:
+          type: number
+        currency:
+          type: string
+          enum: [USD, SYP]
+        isActive:
+          type: boolean
+        requiredFields:
+          type: array
+          items:
+            type: string
+
+    ProductUpdate:
+      type: object
+      properties:
+        gameId:
+          type: integer
+        name:
+          type: string
+        price:
+          type: number
+        currency:
+          type: string
+          enum: [USD, SYP]
+        isActive:
+          type: boolean
+        requiredFields:
+          type: array
+          items:
+            type: string
+
+    # ─── ORDERS ───────────────────────────────────────────────────────────────
+    Order:
+      type: object
+      required: [id, userId, gameId, packageId, productId, playerId, amount, totalPrice, currency, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        gameId:
+          type: integer
+        packageId:
+          type: ["integer", "null"]
+        productId:
+          type: ["integer", "null"]
+        playerId:
+          type: string
+        serverId:
+          type: ["string", "null"]
+        playerName:
+          type: ["string", "null"]
+        gameName:
+          type: string
+        packageName:
+          type: string
+        productName:
+          type: ["string", "null"]
+        productData:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+        amount:
+          type: string
+        totalPrice:
+          type: string
+        currency:
+          type: string
+          enum: [USD, SYP]
+        status:
+          type: string
+          enum: [pending, processing, completed, rejected, failed, refunded]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    OrderInput:
+      type: object
+      required: [playerId]
+      properties:
+        packageId:
+          type: ["integer", "null"]
+        productId:
+          type: ["integer", "null"]
+        playerId:
+          type: string
+        serverId:
+          type: string
+        productData:
+          type: object
+          additionalProperties:
+            type: string
+
+    OrderStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, processing, completed, rejected, failed, refunded]
+        notes:
+          type: string
+
+    # ─── DEPOSITS ─────────────────────────────────────────────────────────────
+    Deposit:
+      type: object
+      required: [id, userId, amount, currency, paymentMethod, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        username:
+          type: string
+        amount:
+          type: string
+        currency:
+          type: string
+          enum: [USD, SYP]
+        paymentMethod:
+          type: string
+        paymentMethodId:
+          type: ["integer", "null"]
+        proofImageUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    DepositInput:
+      type: object
+      required: [amount, paymentMethodId, currency]
+      properties:
+        amount:
+          type: number
+        paymentMethodId:
+          type: integer
+        currency:
+          type: string
+          enum: [USD, SYP]
+        proofImageUrl:
+          type: string
+
+    RejectDepositInput:
+      type: object
+      required: [notes]
+      properties:
+        notes:
+          type: string
+
+    # ─── NOTIFICATIONS ────────────────────────────────────────────────────────
+    Notification:
+      type: object
+      required: [id, userId, title, message, isRead, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+          enum: [order, deposit, system, promotion]
+        isRead:
+          type: boolean
+        relatedId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    # ─── SETTINGS & PAYMENT METHODS ──────────────────────────────────────────
+    PaymentMethod:
+      type: object
+      required: [id, slug, name, accountNumber, instructions, currency, isActive, sortOrder, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        accountNumber:
+          type: string
+        instructions:
+          type: string
+        currency:
+          type: string
+          enum: [USD, SYP]
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    PaymentMethodInput:
+      type: object
+      required: [slug, name, accountNumber, instructions]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        accountNumber:
+          type: string
+        instructions:
+          type: string
+        currency:
+          type: string
+          enum: [USD, SYP]
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+
+    PaymentMethodUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        accountNumber:
+          type: string
+        instructions:
+          type: string
+        currency:
+          type: string
+          enum: [USD, SYP]
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+
+    PlatformSettings:
+      type: object
+      required: [exchangeRate, minDepositUsd, minDepositSyp, paymentMethods]
+      properties:
+        exchangeRate:
+          type: number
+        minDepositUsd:
+          type: number
+        minDepositSyp:
+          type: number
+        paymentMethods:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentMethod"
+
+    AdminSettingsMap:
+      type: object
+      properties:
+        exchange_rate:
+          type: string
+        min_deposit_usd:
+          type: string
+        min_deposit_syp:
+          type: string
+        contact_phone:
+          type: string
+        contact_email:
+          type: string
+        contact_address:
+          type: string
+
+    SettingInput:
+      type: object
+      required: [key, value]
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+
+    SettingKV:
+      type: object
+      required: [key, value]
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+
+    # ─── ADMIN STATS ──────────────────────────────────────────────────────────
+    AdminStats:
+      type: object
+      required: [totalUsers, totalOrders, totalDeposits, pendingDeposits, pendingOrders, completedOrders, totalRevenue, salesUsd, salesSyp, recentOrders, recentDeposits]
+      properties:
+        totalUsers:
+          type: integer
+        totalOrders:
+          type: integer
+        totalDeposits:
+          type: integer
+        pendingDeposits:
+          type: integer
+        pendingOrders:
+          type: integer
+        completedOrders:
+          type: integer
+        totalRevenue:
+          type: string
+        salesUsd:
+          type: string
+        salesSyp:
+          type: string
+        recentOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        recentDeposits:
+          type: array
+          items:
+            $ref: "#/components/schemas/Deposit"
