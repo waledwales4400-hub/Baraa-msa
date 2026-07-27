@@ -1,90 +1,147 @@
-import { useGetOrders } from "@workspace/api-client-react";
-import { Link } from "wouter";
+import { useMemo, useState } from "react";
+import { getGetAdminGamesQueryKey, getGetAdminOrdersQueryKey, useGetAdminGames, useGetAdminOrders, useUpdateOrderStatus } from "@workspace/api-client-react";
+import type { GetAdminOrdersParams } from "@workspace/api-client-react";
+import { AdminLayout } from "./layout";
+import { useQueryClient } from "@tanstack/react-query";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Search } from "lucide-react";
 import { format } from "date-fns";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Clock, CheckCircle2, XCircle, RefreshCw, AlertCircle, ChevronLeft } from "lucide-react";
-import { OrderStatus } from "@workspace/api-client-react";
+import { OrderStatusBadge } from "../orders";
+import { OrderStatusUpdateStatus } from "@workspace/api-client-react";
 
-export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  switch (status) {
-    case 'pending':
-      return <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20"><Clock className="w-3 h-3 ml-1"/> قيد المعالجة</Badge>;
-    case 'processing':
-      return <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20"><RefreshCw className="w-3 h-3 ml-1 animate-spin-slow"/> جاري التنفيذ</Badge>;
-    case 'completed':
-      return <Badge variant="outline" className="bg-success/10 text-success border-success/20"><CheckCircle2 className="w-3 h-3 ml-1"/> مكتمل</Badge>;
-    case 'failed':
-      return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20"><XCircle className="w-3 h-3 ml-1"/> فشل</Badge>;
-    case 'rejected':
-      return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20"><XCircle className="w-3 h-3 ml-1"/> مرفوض</Badge>;
-    case 'refunded':
-      return <Badge variant="outline" className="bg-secondary text-muted-foreground border-white/10"><AlertCircle className="w-3 h-3 ml-1"/> مسترد</Badge>;
-    default:
-      return <Badge>{status}</Badge>;
-  }
-}
+export default function AdminOrders() {
+  const [status, setStatus] = useState<GetAdminOrdersParams["status"]>();
+  const [gameId, setGameId] = useState<string>("all");
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  const [search, setSearch] = useState("");
+  const filters = useMemo<GetAdminOrdersParams>(() => ({
+    ...(status ? { status } : {}),
+    ...(gameId !== "all" ? { gameId: Number(gameId) } : {}),
+    ...(search.trim() ? { search: search.trim() } : {}),
+  }), [gameId, search, status]);
+  const { data: orders, isLoading } = useGetAdminOrders(filters);
+  const { data: games } = useGetAdminGames({ query: { queryKey: getGetAdminGamesQueryKey() } });
+  const updateStatus = useUpdateOrderStatus();
+  const queryClient = useQueryClient();
 
-export default function OrdersPage() {
-  const { data: orders, isLoading } = useGetOrders();
+  const handleStatusChange = (orderId: number, nextStatus: OrderStatusUpdateStatus, currentNotes?: string | null) => {
+    updateStatus.mutate({ orderId, data: { status: nextStatus, notes: notes[orderId] ?? currentNotes ?? undefined } }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetAdminOrdersQueryKey() });
+        queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      }
+    });
+  };
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-4xl">
+    <AdminLayout>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">سجل الطلبات</h1>
-        <p className="text-muted-foreground">تابع حالة طلبات الشحن الخاصة بك</p>
+        <h1 className="text-3xl font-bold mb-2">إدارة الطلبات</h1>
+        <p className="text-muted-foreground">متابعة وتحديث حالة طلبات الشحن وإرسال ملاحظات للمستخدم</p>
       </div>
 
-      {isLoading ? (
-        <div className="flex justify-center p-12"><RefreshCw className="w-8 h-8 animate-spin text-muted-foreground" /></div>
-      ) : !orders || orders.length === 0 ? (
-        <Card className="border-white/10 bg-card">
-          <CardContent className="p-12 text-center flex flex-col items-center">
-            <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
-              <AlertCircle className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-xl font-bold mb-2">لا توجد طلبات</h3>
-            <p className="text-muted-foreground mb-6">لم تقم بإجراء أي طلبات شحن حتى الآن</p>
-            <Link href="/#games">
-              <Button>تصفح الألعاب</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-4">
-          {orders.map(order => (
-            <Link key={order.id} href={`/orders/${order.id}`}>
-              <Card className="border-white/10 bg-card hover:bg-card/80 hover:border-primary/30 transition-all cursor-pointer group">
-                <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row gap-4 justify-between sm:items-center">
-                  <div className="flex gap-4 items-center">
-                    <div className="w-12 h-12 bg-secondary rounded-xl flex items-center justify-center border border-white/5 group-hover:border-primary/30 transition-colors">
-                      <span className="font-bold text-lg text-primary">#{order.id}</span>
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-lg">{order.gameName}</h4>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                       <span>{order.productName || order.packageName}</span>
-                        <span>•</span>
-                        <span dir="ltr">{format(new Date(order.createdAt), "dd MMM, HH:mm")}</span>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between sm:justify-end gap-6 sm:w-1/3">
-                    <div className="text-right">
-                       <div className="font-mono font-bold text-lg" dir="ltr">{order.totalPrice} {order.currency}</div>
-                      <div className="mt-1"><OrderStatusBadge status={order.status} /></div>
-                    </div>
-                    <ChevronLeft className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+      <div className="mb-6 grid gap-3 rounded-xl border border-white/10 bg-card p-4 md:grid-cols-[220px_260px_1fr]">
+        <Select value={status ?? "all"} onValueChange={(value) => setStatus(value === "all" ? undefined : value as GetAdminOrdersParams["status"])}>
+          <SelectTrigger dir="rtl"><SelectValue placeholder="كل الحالات" /></SelectTrigger>
+          <SelectContent dir="rtl">
+            <SelectItem value="all">كل الحالات</SelectItem>
+            <SelectItem value="pending">قيد المعالجة</SelectItem>
+            <SelectItem value="processing">جاري التنفيذ</SelectItem>
+            <SelectItem value="completed">مكتمل</SelectItem>
+            <SelectItem value="rejected">مرفوض</SelectItem>
+            <SelectItem value="failed">فشل</SelectItem>
+            <SelectItem value="refunded">مسترد</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={gameId} onValueChange={setGameId}>
+          <SelectTrigger dir="rtl"><SelectValue placeholder="كل الألعاب" /></SelectTrigger>
+          <SelectContent dir="rtl">
+            <SelectItem value="all">كل الألعاب</SelectItem>
+            {games?.map((game) => <SelectItem key={game.id} value={String(game.id)}>{game.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <div className="flex items-center gap-2 md:col-span-2">
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث برقم الطلب أو معرف اللاعب أو اللعبة..." />
         </div>
-      )}
-    </div>
+        <div className="flex items-center text-sm text-muted-foreground">{orders?.length ?? 0} طلب</div>
+      </div>
+
+      <div className="bg-card border border-white/10 rounded-xl overflow-hidden">
+        <Table>
+          <TableHeader className="bg-secondary/50">
+            <TableRow className="border-white/10">
+              <TableHead className="text-right">رقم الطلب</TableHead>
+              <TableHead className="text-right">اللعبة والباقة</TableHead>
+              <TableHead className="text-right">بيانات اللاعب</TableHead>
+              <TableHead className="text-right">المبلغ</TableHead>
+              <TableHead className="text-right">التاريخ</TableHead>
+              <TableHead className="text-right">الحالة</TableHead>
+              <TableHead className="text-right">تحديث الحالة والملاحظات</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow><TableCell colSpan={7} className="text-center py-8">جاري التحميل...</TableCell></TableRow>
+            ) : !orders?.length ? (
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">لا توجد طلبات بهذه الفلاتر</TableCell></TableRow>
+            ) : orders.map(order => (
+              <TableRow key={order.id} className="border-white/5">
+                <TableCell className="font-bold text-primary">#{order.id}</TableCell>
+                <TableCell>
+                  <div className="font-bold">{order.gameName}</div>
+                   <div className="text-xs text-muted-foreground">{order.productName || order.packageName}</div>
+                </TableCell>
+                <TableCell>
+                  <div className="font-mono text-sm">{order.playerId}</div>
+                  {order.serverId && <div className="text-xs text-muted-foreground">سيرفر: {order.serverId}</div>}
+                  {order.productData && Object.entries(order.productData).map(([key, value]) => <div key={key} className="text-xs text-muted-foreground">{key}: {value}</div>)}
+                </TableCell>
+                <TableCell className="font-mono font-bold" dir="ltr">{order.totalPrice} {order.currency}</TableCell>
+                <TableCell dir="ltr" className="text-right text-sm">{format(new Date(order.createdAt), "dd MMM HH:mm")}</TableCell>
+                <TableCell><OrderStatusBadge status={order.status} /></TableCell>
+                <TableCell className="min-w-[220px]">
+                  <Select 
+                    value={order.status}
+                    onValueChange={(val) => handleStatusChange(order.id, val as OrderStatusUpdateStatus, order.notes)}
+                  >
+                    <SelectTrigger className="w-[130px] h-8 text-xs" dir="rtl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent dir="rtl">
+                      <SelectItem value="pending">قيد المعالجة</SelectItem>
+                      <SelectItem value="processing">جاري التنفيذ</SelectItem>
+                      <SelectItem value="completed">مكتمل</SelectItem>
+                      <SelectItem value="failed">فشل</SelectItem>
+                      <SelectItem value="rejected">مرفوض</SelectItem>
+                      <SelectItem value="refunded">مسترد</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Textarea
+                    className="mt-2 min-h-16 text-xs"
+                    placeholder="ملاحظة تظهر للمستخدم"
+                    value={notes[order.id] ?? order.notes ?? ""}
+                    onChange={(event) => setNotes((current) => ({ ...current, [order.id]: event.target.value }))}
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2 w-full"
+                    disabled={updateStatus.isPending}
+                    onClick={() => handleStatusChange(order.id, order.status, order.notes)}
+                  >
+                    حفظ الملاحظة
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </AdminLayout>
   );
 }
-
-import { Button } from "@/components/ui/button";

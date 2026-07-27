@@ -1,17 +1,27 @@
-kind = "design"
-previewPath = "/__mockup"
-title = "Canvas"
+kind = "web"
+previewPath = "/"
+title = "منصة شحن الألعاب"
 version = "1.0.0"
-id = "XegfDyZt7HqfW2Bb8Ghoy"
+id = "artifacts/game-charging"
+router = "path"
 
 [[services]]
-localPort = 8081
-name = "Component Preview Server"
-paths = ["/__mockup"]
-
-[services.env]
-PORT = "8081"
-BASE_PATH = "/__mockup"
+name = "web"
+paths = [ "/" ]
+localPort = 24599
 
 [services.development]
-run = "pnpm --filter @workspace/mockup-sandbox run dev"
+run = "pnpm --filter @workspace/game-charging run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/game-charging", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/game-charging/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24599"
+BASE_PATH = "/"
