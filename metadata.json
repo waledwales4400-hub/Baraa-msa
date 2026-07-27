@@ -1,0 +1,6 @@
+{
+  "name": "GameVerse TopUp - منصة شحن الألعاب والمنتجات الرقمية",
+  "description": "منصة إلكترونية متكاملة لشحن الألعاب والبطاقات الرقمية وإدارة المحافظ والطلبات مع نظام لوحة تحكم ومصادقة مستخدمين",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

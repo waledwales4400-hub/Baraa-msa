@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  gameverse-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gameverse_app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=gameverse_super_secret_jwt_key_2026_production_safe
+      - JWT_EXPIRES_IN=7d
+      - ALLOWED_ORIGINS=*
+      - DATABASE_URL=postgresql://gameverse:gameverse_pass@postgres:5432/gameverse_db
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: gameverse_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: gameverse
+      POSTGRES_PASSWORD: gameverse_pass
+      POSTGRES_DB: gameverse_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
